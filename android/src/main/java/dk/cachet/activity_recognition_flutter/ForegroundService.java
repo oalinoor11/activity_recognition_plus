@@ -22,11 +22,16 @@ public class ForegroundService extends Service {
         Bundle bundle = new Bundle();
         bundle.putString("title", "Foreground service");
         bundle.putString("text", "Foreground monitoring service");
+        bundle.putString("importance", "1");
+        bundle.putString("id", "197812504");
         startPluginForegroundService(bundle);
     }
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
+        if (intent != null && intent.getExtras() != null) {
+            startPluginForegroundService(intent.getExtras());
+        }
         return START_STICKY;
     }
 
@@ -34,16 +39,18 @@ public class ForegroundService extends Service {
     private void startPluginForegroundService(Bundle extras) {
         Context context = getApplicationContext();
 
-        // Delete notification channel if it already exists
-        NotificationManager manager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-        manager.deleteNotificationChannel("foreground.service.channel");
+        NotificationManager manager =
+                (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
 
-        // Get notification channel importance
+        if (manager != null) {
+            manager.deleteNotificationChannel("foreground.service.channel");
+        }
+
         Integer importance;
-
         try {
-            importance = Integer.parseInt((String) extras.get("importance"));
-        } catch (NumberFormatException e) {
+            Object value = extras.get("importance");
+            importance = Integer.parseInt(String.valueOf(value));
+        } catch (Exception e) {
             importance = 1;
         }
 
@@ -56,35 +63,42 @@ public class ForegroundService extends Service {
                 break;
             default:
                 importance = NotificationManager.IMPORTANCE_LOW;
-                // We are not using IMPORTANCE_MIN because we want the notification to be visible
+                break;
         }
 
-        // Create notification channel
-        NotificationChannel channel = new NotificationChannel("foreground.service.channel", "Background Services", importance);
+        NotificationChannel channel = new NotificationChannel(
+                "foreground.service.channel",
+                "Background Services",
+                importance
+        );
         channel.setDescription("Enables background processing.");
-        getSystemService(NotificationManager.class).createNotificationChannel(channel);
 
-        // Get notification icon
-//        int icon = getResources().getIdentifier((String) extras.get("icon"), "drawable", context.getPackageName());
-        int icon = R.drawable.common_full_open_on_phone;
-        
-        // Make notification
-        Notification notification = new Notification.Builder(context, "foreground.service.channel")
+        NotificationManager notificationManager =
+                getSystemService(NotificationManager.class);
+        if (notificationManager != null) {
+            notificationManager.createNotificationChannel(channel);
+        }
+
+        int icon = android.R.drawable.ic_dialog_info;
+
+        Notification notification = new Notification.Builder(
+                context,
+                "foreground.service.channel"
+        )
                 .setContentTitle((CharSequence) extras.get("title"))
                 .setContentText((CharSequence) extras.get("text"))
                 .setOngoing(true)
-                .setSmallIcon(icon == 0 ? 17301514 : icon) // Default is the star icon
+                .setSmallIcon(icon)
                 .build();
 
-        // Get notification ID
         Integer id;
         try {
-            id = Integer.parseInt((String) extras.get("id"));
-        } catch (NumberFormatException e) {
-            id = 0;
+            Object value = extras.get("id");
+            id = Integer.parseInt(String.valueOf(value));
+        } catch (Exception e) {
+            id = 197812504;
         }
 
-        // Put service in foreground and show notification (id of 0 is not allowed)
         startForeground(id != 0 ? id : 197812504, notification);
     }
 
